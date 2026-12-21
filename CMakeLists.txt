@@ -115,10 +115,9 @@ set_target_properties(ad9361 PROPERTIES
 	C_VISIBILITY_PRESET hidden
 )
 find_library(MATH_LIBRARY m)
+target_link_libraries(ad9361 PRIVATE ${LIBIIO_LIBRARIES})
 if(MATH_LIBRARY)
-    target_link_libraries(ad9361 LINK_PRIVATE ${LIBIIO_LIBRARIES} ${MATH_LIBRARY})
-else()
-    target_link_libraries(ad9361 LINK_PRIVATE ${LIBIIO_LIBRARIES})
+	target_link_libraries(ad9361 PRIVATE ${MATH_LIBRARY})
 endif()
 
 if (MSVC)
