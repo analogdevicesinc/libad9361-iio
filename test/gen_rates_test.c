@@ -183,14 +183,14 @@ int linux_calculate_rf_clock_chain(
     } while ((bbpll_rate > MAX_BBPLL_FREQ) && (div >= MIN_BBPLL_DIV));
     // printf("div: %d\n",div<<=1);
 
-    rx_path_clks[BBPLL_FREQ] = bbpll_rate;
+    rx_path_clks[BBPLL_FREQ] = (unsigned long)bbpll_rate;
     rx_path_clks[ADC_FREQ] = adc_rate;
     rx_path_clks[R2_FREQ] = rx_path_clks[ADC_FREQ] / clk_dividers[index_rx][1];
     rx_path_clks[R1_FREQ] = rx_path_clks[R2_FREQ] / clk_dividers[index_rx][2];
     rx_path_clks[CLKRF_FREQ] = rx_path_clks[R1_FREQ] / clk_dividers[index_rx][3];
     rx_path_clks[RX_SAMPL_FREQ] = rx_path_clks[CLKRF_FREQ] / 	rx_intdec;
 
-    tx_path_clks[BBPLL_FREQ] = bbpll_rate;
+    tx_path_clks[BBPLL_FREQ] = (unsigned long)bbpll_rate;
     tx_path_clks[DAC_FREQ] = dac_rate;
     tx_path_clks[T2_FREQ] = tx_path_clks[DAC_FREQ] / clk_dividers[index_tx][1];
     tx_path_clks[T1_FREQ] =tx_path_clks[T2_FREQ] / clk_dividers[index_tx][2];
@@ -252,7 +252,7 @@ bool check_result(unsigned long *rx1, unsigned long *rx2, unsigned long *tx1,
 
 int main(void)
 {
-    int ret, k;
+    int ret;
     unsigned long rx1[6], tx1[6];
     unsigned long rx2[6], tx2[6];
     unsigned long sample_rate = 5208334;
