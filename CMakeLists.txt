@@ -61,23 +61,6 @@ endif()
 
 set(BUILD_SHARED_LIBS ON CACHE BOOL "Build shared libraries")
 
-if (NOT WIN32)
-	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fvisibility=hidden")
-endif()
-
-# based on host, set these on macos
-if(APPLE)
-        #full Single Unix Standard v3 (SUSv3) conformance (the Unix API)
-        add_definitions(-D_DARWIN_C_SOURCE)
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
-        set(CMAKE_REQUIRED_DEFINITIONS "-D_GNU_SOURCE=1")
-        add_definitions(-D_GNU_SOURCE=1)
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD|DragonFly|OpenBSD|NetBSD")
-        set(CMAKE_REQUIRED_DEFINITIONS "-D__BSD_VISIBLE")
-        add_definitions(-D__BSD_VISIBLE=1)
-endif()
-add_definitions(-D_POSIX_C_SOURCE=200809L -D__XSI_VISIBLE=500 -DLIBAD9361_EXPORTS=1)
-
 # Get multiarch library path for Debian/Ubuntu systems
 execute_process(COMMAND dpkg-architecture -qDEB_HOST_MULTIARCH
 	OUTPUT_VARIABLE DEB_HOST_MULTIARCH
@@ -99,6 +82,17 @@ add_library(ad9361 ad9361_multichip_sync.c
             ${FD_SRC_FILES}
             ${LIBAD9361_HEADERS})
 target_include_directories(ad9361 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${LIBIIO_INCLUDEDIR})
+target_compile_definitions(ad9361 PRIVATE
+	_POSIX_C_SOURCE=200809L
+	__XSI_VISIBLE=500
+	LIBAD9361_EXPORTS=1)
+if(APPLE)
+	target_compile_definitions(ad9361 PRIVATE _DARWIN_C_SOURCE)
+elseif(CMAKE_SYSTEM_NAME MATCHES "Linux")
+	target_compile_definitions(ad9361 PRIVATE _GNU_SOURCE=1)
+elseif(CMAKE_SYSTEM_NAME MATCHES "FreeBSD|DragonFly|OpenBSD|NetBSD")
+	target_compile_definitions(ad9361 PRIVATE __BSD_VISIBLE=1)
+endif()
 
 option(BUILD_TESTS "Build tests" ON)
 if (BUILD_TESTS)
@@ -114,6 +108,7 @@ set_target_properties(ad9361 PROPERTIES
 	C_STANDARD 99
 	C_STANDARD_REQUIRED ON
 	C_EXTENSIONS OFF
+	C_VISIBILITY_PRESET hidden
 )
 find_library(MATH_LIBRARY m)
 if(MATH_LIBRARY)
