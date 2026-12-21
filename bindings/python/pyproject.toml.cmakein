@@ -19,7 +19,7 @@ classifiers = [
 ]
 requires-python = ">=3.6"
 maintainers = [{ name = "Analog Devices, Inc" }]
-dependencies = ["pylibiio>=0.23.1"]
+dependencies = ["pylibiio>=1.0"]
 
 [tool.setuptools.dynamic]
 readme = { file = "README.md", content-type = "text/markdown" }
