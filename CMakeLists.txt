@@ -84,9 +84,23 @@ execute_process(COMMAND dpkg-architecture -qDEB_HOST_MULTIARCH
 	OUTPUT_STRIP_TRAILING_WHITESPACE
 	ERROR_QUIET)
 
-# Find libiio library with multiarch path hint
-find_library(LIBIIO_LIBRARIES iio)
-find_path(LIBIIO_INCLUDEDIR iio/iio.h)
+find_package(PkgConfig QUIET)
+if(PKG_CONFIG_FOUND)
+	pkg_check_modules(PC_LIBIIO IMPORTED_TARGET libiio>=1.0)
+endif()
+
+if(PC_LIBIIO_FOUND)
+	unset(LIBIIO_LIBRARIES CACHE)
+	unset(LIBIIO_INCLUDEDIR CACHE)
+	set(LIBIIO_LIBRARIES PkgConfig::PC_LIBIIO)
+else()
+	find_library(LIBIIO_LIBRARIES iio)
+	find_path(LIBIIO_INCLUDEDIR iio/iio.h)
+	if(NOT LIBIIO_LIBRARIES OR NOT LIBIIO_INCLUDEDIR)
+		message(FATAL_ERROR "libiio v1 or newer not found. Install it or "
+			"set CMAKE_PREFIX_PATH to its install prefix.")
+	endif()
+endif()
 
 set(LIBAD9361_HEADERS ad9361.h)
 
