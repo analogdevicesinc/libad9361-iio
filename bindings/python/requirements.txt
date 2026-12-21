@@ -1,1 +1,1 @@
-pylibiio
+pylibiio>=1.0
