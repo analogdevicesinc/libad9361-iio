@@ -10,7 +10,7 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
 # Lesser General Public License for more details.
 
-cmake_minimum_required(VERSION 3.10.0)
+cmake_minimum_required(VERSION 3.16)
 project(ad9361 LANGUAGES C VERSION 0.4)
 
 set(LIBAD9361_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
@@ -61,23 +61,6 @@ endif()
 
 set(BUILD_SHARED_LIBS ON CACHE BOOL "Build shared libraries")
 
-if (NOT WIN32)
-	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fvisibility=hidden")
-endif()
-
-# based on host, set these on macos
-if(APPLE)
-        #full Single Unix Standard v3 (SUSv3) conformance (the Unix API)
-        add_definitions(-D_DARWIN_C_SOURCE)
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
-        set(CMAKE_REQUIRED_DEFINITIONS "-D_GNU_SOURCE=1")
-        add_definitions(-D_GNU_SOURCE=1)
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD|DragonFly|OpenBSD|NetBSD")
-        set(CMAKE_REQUIRED_DEFINITIONS "-D__BSD_VISIBLE")
-        add_definitions(-D__BSD_VISIBLE=1)
-endif()
-add_definitions(-D_POSIX_C_SOURCE=200809L -D__XSI_VISIBLE=500 -DLIBAD9361_EXPORTS=1)
-
 # Get multiarch library path for Debian/Ubuntu systems
 execute_process(COMMAND dpkg-architecture -qDEB_HOST_MULTIARCH
 	OUTPUT_VARIABLE DEB_HOST_MULTIARCH
@@ -90,15 +73,30 @@ find_path(LIBIIO_INCLUDEDIR iio/iio.h)
 
 set(LIBAD9361_HEADERS ad9361.h)
 
-file(GLOB_RECURSE FD_SRC_FILES ${CMAKE_CURRENT_SOURCE_DIR}/filterdesigner/*.c)
-add_library(ad9361 ad9361_multichip_sync.c
-            ad9361_baseband_auto_rate.c
-            ad9361_design_taps.c
-            ad9361_calculate_rf_clock_chain.c
-            ad9361_fmcomms5_phase_sync.c
-            ${FD_SRC_FILES}
-            ${LIBAD9361_HEADERS})
+add_library(ad9361
+	ad9361_multichip_sync.c
+	ad9361_baseband_auto_rate.c
+	ad9361_design_taps.c
+	ad9361_calculate_rf_clock_chain.c
+	ad9361_fmcomms5_phase_sync.c
+	filterdesigner/internal_design_filter_cg.c
+	filterdesigner/internal_design_filter_cg_emxutil.c
+	filterdesigner/rtGetInf.c
+	filterdesigner/rtGetNaN.c
+	filterdesigner/rt_nonfinite.c
+	${LIBAD9361_HEADERS})
 target_include_directories(ad9361 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${LIBIIO_INCLUDEDIR})
+target_compile_definitions(ad9361 PRIVATE
+	_POSIX_C_SOURCE=200809L
+	__XSI_VISIBLE=500
+	LIBAD9361_EXPORTS=1)
+if(APPLE)
+	target_compile_definitions(ad9361 PRIVATE _DARWIN_C_SOURCE)
+elseif(CMAKE_SYSTEM_NAME MATCHES "Linux")
+	target_compile_definitions(ad9361 PRIVATE _GNU_SOURCE=1)
+elseif(CMAKE_SYSTEM_NAME MATCHES "FreeBSD|DragonFly|OpenBSD|NetBSD")
+	target_compile_definitions(ad9361 PRIVATE __BSD_VISIBLE=1)
+endif()
 
 option(BUILD_TESTS "Build tests" ON)
 if (BUILD_TESTS)
@@ -114,12 +112,12 @@ set_target_properties(ad9361 PROPERTIES
 	C_STANDARD 99
 	C_STANDARD_REQUIRED ON
 	C_EXTENSIONS OFF
+	C_VISIBILITY_PRESET hidden
 )
 find_library(MATH_LIBRARY m)
+target_link_libraries(ad9361 PRIVATE ${LIBIIO_LIBRARIES})
 if(MATH_LIBRARY)
-    target_link_libraries(ad9361 LINK_PRIVATE ${LIBIIO_LIBRARIES} ${MATH_LIBRARY})
-else()
-    target_link_libraries(ad9361 LINK_PRIVATE ${LIBIIO_LIBRARIES})
+	target_link_libraries(ad9361 PRIVATE ${MATH_LIBRARY})
 endif()
 
 if (MSVC)
